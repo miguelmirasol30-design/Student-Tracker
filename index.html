@@ -3,89 +3,428 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Student Activity & Score Tracker</title>
+    <title>Collaborative Student Tracker</title>
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database.js"></script>
     <style>
-        body { font-family: Arial, sans-serif; }
-        table { width: 100%; border-collapse: collapse; }
-        th, td { border: 1px solid #ddd; padding: 8px; }
-        th { background-color: #f2f2f2; }
-        .editable { background-color: #fff3cd; }
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+            padding: 30px;
+        }
+
+        .header {
+            margin-bottom: 30px;
+        }
+
+        .title-input {
+            font-size: 32px;
+            font-weight: bold;
+            border: none;
+            border-bottom: 3px solid #667eea;
+            width: 100%;
+            padding: 10px 0;
+            margin-bottom: 10px;
+            color: #333;
+        }
+
+        .title-input:focus {
+            outline: none;
+            border-bottom-color: #764ba2;
+        }
+
+        .description-input {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-size: 14px;
+            resize: vertical;
+            margin-bottom: 20px;
+        }
+
+        .controls {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        button {
+            padding: 10px 20px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+
+        button:hover {
+            background: #764ba2;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+        }
+
+        button.delete {
+            background: #e74c3c;
+            padding: 5px 10px;
+            font-size: 12px;
+        }
+
+        button.delete:hover {
+            background: #c0392b;
+        }
+
+        .table-wrapper {
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: white;
+        }
+
+        th {
+            background: #f8f9fa;
+            padding: 15px;
+            text-align: left;
+            font-weight: 600;
+            color: #333;
+            border-bottom: 2px solid #667eea;
+        }
+
+        td {
+            padding: 12px 15px;
+            border-bottom: 1px solid #eee;
+        }
+
+        td input {
+            width: 100%;
+            padding: 8px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+
+        td input:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 5px rgba(102, 126, 234, 0.3);
+        }
+
+        tr:hover {
+            background: #f8f9fa;
+        }
+
+        .status {
+            padding: 10px;
+            margin-bottom: 10px;
+            border-radius: 5px;
+            text-align: center;
+            font-size: 12px;
+        }
+
+        .status.connected {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .status.disconnected {
+            background: #f8d7da;
+            color: #721c24;
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .stat-card {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 5px;
+            text-align: center;
+            border-left: 4px solid #667eea;
+        }
+
+        .stat-value {
+            font-size: 24px;
+            font-weight: bold;
+            color: #667eea;
+        }
+
+        .stat-label {
+            font-size: 12px;
+            color: #666;
+            margin-top: 5px;
+        }
+
+        .export-btn {
+            background: #27ae60;
+        }
+
+        .export-btn:hover {
+            background: #229954;
+        }
+
+        .share-link {
+            background: #f8f9fa;
+            padding: 10px;
+            border-radius: 5px;
+            margin-top: 10px;
+            font-size: 12px;
+            word-break: break-all;
+        }
     </style>
 </head>
 <body>
-    <h1>Student Activity & Score Tracker</h1>
-    <button onclick="addRow()">Add Row</button>
-    <button onclick="addColumn()">Add Column</button>
-    <button onclick="exportCSV()">Export CSV</button>
-    <table id="scoreTable">
-        <tr>
-            <th>Name</th>
-            <th>Activity</th>
-            <th>Score</th>
-            <th>Average</th>
-        </tr>
-        <tr>
-            <td contenteditable="true" class="editable">John Doe</td>
-            <td contenteditable="true" class="editable">Math Homework</td>
-            <td contenteditable="true" class="editable">95</td>
-            <td id="averageCell">95</td>
-        </tr>
-    </table>
+    <div class="container">
+        <div class="header">
+            <input type="text" id="trackerTitle" class="title-input" placeholder="Enter Tracker Title" value="Student Activity & Score Tracker">
+            <textarea id="trackerDescription" class="description-input" placeholder="Enter Description" rows="3">Track student activities and scores in real-time</textarea>
+            <div id="status" class="status connected">✓ Connected to Firebase</div>
+        </div>
+
+        <div class="controls">
+            <button onclick="addRow()">➕ Add Row</button>
+            <button onclick="addColumn()">➕ Add Column</button>
+            <button class="export-btn" onclick="exportCSV()">📥 Export to CSV</button>
+            <button onclick="clearData()">🗑️ Clear All Data</button>
+        </div>
+
+        <div class="table-wrapper">
+            <table id="trackerTable">
+                <thead>
+                    <tr id="headerRow">
+                        <th>Name</th>
+                        <th>Activity</th>
+                        <th>Score</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="tableBody">
+                </tbody>
+            </table>
+        </div>
+
+        <div class="stats">
+            <div class="stat-card">
+                <div class="stat-value" id="totalRows">0</div>
+                <div class="stat-label">Total Entries</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="averageScore">0</div>
+                <div class="stat-label">Average Score</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="highestScore">0</div>
+                <div class="stat-label">Highest Score</div>
+            </div>
+        </div>
+
+        <div class="share-link">
+            <strong>Share Link:</strong> <span id="shareLink">Loading...</span>
+        </div>
+    </div>
+
     <script>
-        function addRow() {
-            const table = document.getElementById("scoreTable");
-            const row = table.insertRow(-1);
-            for (let i = 0; i < table.rows[0].cells.length; i++) {
-                const cell = row.insertCell(i);
-                cell.contentEditable = "true";
-                cell.className = "editable";
+        // Firebase Configuration - Replace with your credentials
+        const firebaseConfig = {
+            apiKey: "AIzaSyC-YOUR_API_KEY",
+            authDomain: "student-project-10b66.firebaseapp.com",
+            databaseURL: "https://student-project-10b66-default-rtdb.firebaseio.com",
+            projectId: "student-project-10b66",
+            storageBucket: "student-project-10b66.appspot.com",
+            messagingSenderId: "YOUR_MESSAGING_SENDER_ID",
+            appId: "YOUR_APP_ID"
+        };
+
+        // Initialize Firebase
+        let db;
+        try {
+            const app = firebase.initializeApp(firebaseConfig);
+            db = firebase.database(app);
+            updateStatus(true);
+        } catch (error) {
+            console.warn("Firebase not configured. Using local storage instead.");
+            updateStatus(false);
+        }
+
+        const STORAGE_KEY = 'trackerData';
+
+        // Update connection status
+        function updateStatus(connected) {
+            const status = document.getElementById('status');
+            if (connected) {
+                status.className = 'status connected';
+                status.textContent = '✓ Connected to Firebase - Real-time sync active';
+            } else {
+                status.className = 'status disconnected';
+                status.textContent = '⚠️ Using local storage - Changes will be saved locally';
             }
         }
 
-        function addColumn() {
-            const table = document.getElementById("scoreTable");
-            for (let i = 0; i < table.rows.length; i++) {
-                const cell = i === 0 ? table.rows[i].insertCell(-1) : table.rows[i].insertCell(-1);
-                cell.contentEditable = "true";
-                cell.className = "editable";
-                if (i === 0) cell.innerHTML = "New Column";
+        // Load data from Firebase or local storage
+        function loadData() {
+            if (db) {
+                db.ref('tracker').on('value', (snapshot) => {
+                    const data = snapshot.val();
+                    if (data) {
+                        renderTable(data.rows || []);
+                        document.getElementById('trackerTitle').value = data.title || 'Student Activity & Score Tracker';
+                        document.getElementById('trackerDescription').value = data.description || '';
+                    }
+                });
+            } else {
+                const savedData = JSON.parse(localStorage.getItem(STORAGE_KEY)) || {};
+                renderTable(savedData.rows || []);
+                document.getElementById('trackerTitle').value = savedData.title || 'Student Activity & Score Tracker';
+                document.getElementById('trackerDescription').value = savedData.description || '';
             }
         }
 
-        function exportCSV() {
-            let csv = [];
-            const rows = document.querySelectorAll("#scoreTable tr");
-            for (let i = 0; i < rows.length; i++) {
-                const row = [],
-                      cols = rows[i].querySelectorAll("td, th");
-                for (let j = 0; j < cols.length; j++) {
-                    row.push(cols[j].innerText);
-                }
-                csv.push(row.join(','));
-            }
-            const csvFile = new Blob([csv.join('\n')], { type: 'text/csv' });
-            const downloadLink = document.createElement("a");
-            downloadLink.download = "scores.csv";
-            downloadLink.href = window.URL.createObjectURL(csvFile);
-            downloadLink.style.display = 'none';
-            document.body.appendChild(downloadLink);
-            downloadLink.click();
-            document.body.removeChild(downloadLink);
-        }
-
-        function calculateAverage() {
-            const rows = document.querySelectorAll("#scoreTable tr");
+        // Render table
+        function renderTable(rows) {
+            const tbody = document.getElementById('tableBody');
+            tbody.innerHTML = '';
             rows.forEach((row, index) => {
-                if (index > 0) {
-                    const scoreCell = row.querySelectorAll("td")[2];
-                    const score = parseFloat(scoreCell.innerText) || 0;
-                    const avgCell = row.querySelectorAll("td")[3];
-                    avgCell.innerText = score; // Adjust as needed for average calculations
-                }
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td><input type="text" value="${row.name || ''}" onchange="updateCell(${index}, 0, this.value)"></td>
+                    <td><input type="text" value="${row.activity || ''}" onchange="updateCell(${index}, 1, this.value)"></td>
+                    <td><input type="number" value="${row.score || 0}" onchange="updateCell(${index}, 2, this.value)"></td>
+                    <td><input type="text" value="${row.status || 'Pending'}" onchange="updateCell(${index}, 3, this.value)"></td>
+                    <td><button class="delete" onclick="deleteRow(${index})">Delete</button></td>
+                `;
+                tbody.appendChild(tr);
             });
+            calculateStats(rows);
         }
 
-        document.addEventListener('input', calculateAverage);
+        // Update cell
+        function updateCell(rowIndex, cellIndex, value) {
+            saveData();
+        }
+
+        // Add row
+        function addRow() {
+            const data = getData();
+            data.rows.push({ name: '', activity: '', score: 0, status: 'Pending' });
+            saveData(data);
+        }
+
+        // Delete row
+        function deleteRow(rowIndex) {
+            const data = getData();
+            data.rows.splice(rowIndex, 1);
+            saveData(data);
+        }
+
+        // Add column
+        function addColumn() {
+            alert('Add custom columns by editing the HTML table structure.');
+        }
+
+        // Get data
+        function getData() {
+            const tbody = document.getElementById('tableBody');
+            const rows = [];
+            tbody.querySelectorAll('tr').forEach(tr => {
+                const inputs = tr.querySelectorAll('input');
+                rows.push({
+                    name: inputs[0].value,
+                    activity: inputs[1].value,
+                    score: parseFloat(inputs[2].value) || 0,
+                    status: inputs[3].value
+                });
+            });
+            return {
+                title: document.getElementById('trackerTitle').value,
+                description: document.getElementById('trackerDescription').value,
+                rows: rows
+            };
+        }
+
+        // Save data
+        function saveData(data = null) {
+            const fullData = data || getData();
+            if (db) {
+                db.ref('tracker').set(fullData);
+            } else {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(fullData));
+            }
+        }
+
+        // Calculate statistics
+        function calculateStats(rows) {
+            const scores = rows.map(r => r.score).filter(s => !isNaN(s) && s > 0);
+            document.getElementById('totalRows').textContent = rows.length;
+            document.getElementById('averageScore').textContent = scores.length > 0 ? (scores.reduce((a, b) => a + b, 0) / scores.length).toFixed(2) : 0;
+            document.getElementById('highestScore').textContent = scores.length > 0 ? Math.max(...scores) : 0;
+        }
+
+        // Export to CSV
+        function exportCSV() {
+            const data = getData();
+            let csv = `${data.title}\n${data.description}\n\n`;
+            csv += 'Name,Activity,Score,Status\n';
+            data.rows.forEach(row => {
+                csv += `"${row.name}","${row.activity}",${row.score},"${row.status}"\n`;
+            });
+            const blob = new Blob([csv], { type: 'text/csv' });
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'tracker_export.csv';
+            a.click();
+        }
+
+        // Clear all data
+        function clearData() {
+            if (confirm('Are you sure you want to clear all data?')) {
+                if (db) {
+                    db.ref('tracker').remove();
+                } else {
+                    localStorage.removeItem(STORAGE_KEY);
+                }
+                loadData();
+            }
+        }
+
+        // Auto-save on input
+        document.addEventListener('change', saveData);
+
+        // Share link
+        function generateShareLink() {
+            document.getElementById('shareLink').textContent = window.location.href;
+        }
+
+        // Initialize
+        loadData();
+        generateShareLink();
     </script>
 </body>
 </html>
