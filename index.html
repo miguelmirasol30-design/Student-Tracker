@@ -5,36 +5,87 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Student Activity & Score Tracker</title>
     <style>
-        table {
-            border-collapse: collapse;
-            width: 100%;
-        }
-        th, td {
-            border: 1px solid #ddd;
-            padding: 8px;
-        }
-        th {
-            background-color: #f2f2f2;
-            text-align: left;
-        }
+        body { font-family: Arial, sans-serif; }
+        table { width: 100%; border-collapse: collapse; }
+        th, td { border: 1px solid #ddd; padding: 8px; }
+        th { background-color: #f2f2f2; }
+        .editable { background-color: #fff3cd; }
     </style>
 </head>
 <body>
     <h1>Student Activity & Score Tracker</h1>
-    <table id="tracker">
+    <button onclick="addRow()">Add Row</button>
+    <button onclick="addColumn()">Add Column</button>
+    <button onclick="exportCSV()">Export CSV</button>
+    <table id="scoreTable">
         <tr>
-            <th>Student Name</th>
+            <th>Name</th>
             <th>Activity</th>
             <th>Score</th>
+            <th>Average</th>
         </tr>
-        <tr contenteditable="true">
-            <td contenteditable="true"></td>
-            <td contenteditable="true"></td>
-            <td contenteditable="true"></td>
+        <tr>
+            <td contenteditable="true" class="editable">John Doe</td>
+            <td contenteditable="true" class="editable">Math Homework</td>
+            <td contenteditable="true" class="editable">95</td>
+            <td id="averageCell">95</td>
         </tr>
     </table>
     <script>
-        // Add further functionalities for editing and saving data
+        function addRow() {
+            const table = document.getElementById("scoreTable");
+            const row = table.insertRow(-1);
+            for (let i = 0; i < table.rows[0].cells.length; i++) {
+                const cell = row.insertCell(i);
+                cell.contentEditable = "true";
+                cell.className = "editable";
+            }
+        }
+
+        function addColumn() {
+            const table = document.getElementById("scoreTable");
+            for (let i = 0; i < table.rows.length; i++) {
+                const cell = i === 0 ? table.rows[i].insertCell(-1) : table.rows[i].insertCell(-1);
+                cell.contentEditable = "true";
+                cell.className = "editable";
+                if (i === 0) cell.innerHTML = "New Column";
+            }
+        }
+
+        function exportCSV() {
+            let csv = [];
+            const rows = document.querySelectorAll("#scoreTable tr");
+            for (let i = 0; i < rows.length; i++) {
+                const row = [],
+                      cols = rows[i].querySelectorAll("td, th");
+                for (let j = 0; j < cols.length; j++) {
+                    row.push(cols[j].innerText);
+                }
+                csv.push(row.join(','));
+            }
+            const csvFile = new Blob([csv.join('\n')], { type: 'text/csv' });
+            const downloadLink = document.createElement("a");
+            downloadLink.download = "scores.csv";
+            downloadLink.href = window.URL.createObjectURL(csvFile);
+            downloadLink.style.display = 'none';
+            document.body.appendChild(downloadLink);
+            downloadLink.click();
+            document.body.removeChild(downloadLink);
+        }
+
+        function calculateAverage() {
+            const rows = document.querySelectorAll("#scoreTable tr");
+            rows.forEach((row, index) => {
+                if (index > 0) {
+                    const scoreCell = row.querySelectorAll("td")[2];
+                    const score = parseFloat(scoreCell.innerText) || 0;
+                    const avgCell = row.querySelectorAll("td")[3];
+                    avgCell.innerText = score; // Adjust as needed for average calculations
+                }
+            });
+        }
+
+        document.addEventListener('input', calculateAverage);
     </script>
 </body>
 </html>
